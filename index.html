@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AQUAVERSE — Every Drop Returns</title>
+<style>
+  :root {
+    --bg: #04080a;
+    --water: #00d4aa;
+    --water-dim: rgba(0, 212, 170, 0.18);
+    --water-bright: #6cf;
+    --text: #e8fcf5;
+    --text-dim: rgba(232, 252, 245, 0.45);
+    --accent: #00a388;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: auto; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── loader ── */
+  #loader {
+    position: fixed; inset: 0; z-index: 100;
+    background: var(--bg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 32px;
+    transition: opacity 0.8s ease;
+  }
+  #loader.done { opacity: 0; pointer-events: none; }
+  #loader .mark {
+    font-size: 16px; letter-spacing: 0.6em; text-indent: 0.6em;
+    color: var(--water-bright); text-transform: uppercase; font-weight: 500;
+  }
+  #loader .bar {
+    width: 200px; height: 1px; background: rgba(0, 212, 170, 0.2);
+    overflow: hidden; position: relative;
+  }
+  #loader .bar i {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+    background: var(--water); display: block;
+    transition: width 0.3s ease;
+  }
+
+  /* ── scroll stage ── */
+  #track { height: 1100vh; position: relative; }
+  #stage {
+    position: sticky; top: 0; height: 100vh; width: 100%;
+    overflow: hidden;
+  }
+  #film {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    display: block;
+  }
+  #vignette {
+    position: absolute; inset: 0; z-index: 5; pointer-events: none;
+    background:
+      radial-gradient(ellipse 68% 72% at 50% 55%, transparent 54%, rgba(4, 8, 10, 0.95) 97%),
+      linear-gradient(to right, rgba(4, 8, 10, 0.9), transparent 20%, transparent 80%, rgba(4, 8, 10, 0.9));
+  }
+
+  /* ── captions ── */
+  .caption {
+    position: absolute; z-index: 10;
+    opacity: 0; pointer-events: none;
+    will-change: opacity, transform;
+  }
+  .caption h1 {
+    font-size: clamp(48px, 8vw, 110px);
+    font-weight: 600; letter-spacing: -0.03em; line-height: 1.02;
+  }
+  .caption h2 {
+    font-size: clamp(34px, 5vw, 72px);
+    font-weight: 600; letter-spacing: -0.015em; line-height: 1.05;
+  }
+  .caption p {
+    margin-top: 20px;
+    font-size: clamp(18px, 1.8vw, 24px);
+    color: var(--text-dim); font-weight: 400; letter-spacing: 0.01em;
+    max-width: 40ch;
+  }
+  .caption .water { color: var(--water-bright); }
+
+  .cap-center { left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; }
+  .cap-center p { margin-left: auto; margin-right: auto; }
+  .cap-left { left: 5vw; top: 50%; transform: translateY(-50%); }
+  .cap-right { right: 5vw; top: 50%; transform: translateY(-50%); text-align: right; }
+  .cap-right p { margin-left: auto; }
+  .cap-top { left: 50%; top: 8vh; transform: translateX(-50%); text-align: center; }
+  .cap-bottom { left: 50%; bottom: 8vh; transform: translateX(-50%); text-align: center; }
+
+  /* ── intro tagline ── */
+  .tagline {
+    position: absolute; bottom: 32vh; left: 50%; transform: translateX(-50%);
+    z-index: 10; text-align: center;
+  }
+  .tagline h1 {
+    font-size: clamp(60px, 12vw, 140px);
+    font-weight: 700; letter-spacing: -0.05em; line-height: 1.0; color: var(--text);
+  }
+  .tagline .water { color: var(--water-bright); }
+  .tagline p {
+    font-size: clamp(18px, 3vw, 28px); color: var(--text-dim);
+    margin-top: 8px; letter-spacing: 0.05em;
+  }
+
+  /* ── scroll cue ── */
+  #scroll-cue {
+    position: absolute; bottom: 3vh; left: 50%; transform: translateX(-50%);
+    z-index: 10; display: flex; flex-direction: column; align-items: center; gap: 8px;
+    color: var(--text-dim); font-size: 13px; letter-spacing: 0.4em; text-indent: 0.4em;
+    text-transform: uppercase; opacity: 0.6;
+  }
+  #scroll-cue::after {
+    content: ""; width: 1px; height: 28px;
+    background: linear-gradient(to bottom, var(--water), transparent);
+    animation: cue 2s ease-in-out infinite;
+  }
+  @keyframes cue {
+    0%, 100% { transform: translateY(0); opacity: 0.6; }
+    50% { transform: translateY(6px); opacity: 0.3; }
+  }
+
+  /* ── final CTA ── */
+  .cta {
+    margin-top: 40px; pointer-events: auto;
+    display: inline-block;
+    padding: 18px 46px;
+    border: 1px solid var(--water);
+    border-radius: 100px;
+    color: var(--water-bright); text-decoration: none;
+    font-size: 15px; letter-spacing: 0.15em; text-transform: uppercase;
+    transition: background 0.3s ease, color 0.3s ease;
+  }
+  .cta:hover { background: var(--water); color: #04080a; }
+
+  /* ── brand page transitions ── */
+  .bp { position: relative; padding: 10vh 6vw; max-width: 1600px; margin: 0 auto; }
+  .bp .kicker { font-size: 12px; letter-spacing: 0.5em; text-transform: uppercase; color: var(--water); margin-bottom: 24px; }
+  .bp h2 { font-weight: 650; letter-spacing: -0.03em; line-height: 1.0; font-size: clamp(36px, 5vw, 76px); }
+  .bp p.lead { color: var(--text-dim); font-size: clamp(14px, 1.3vw, 19px); line-height: 1.8; max-width: 50ch; }
+  [data-reveal] { opacity: 0; transform: translateY(32px); transition: opacity 0.9s cubic-bezier(.25,.45,.25,1), transform 0.9s cubic-bezier(.25,.45,.25,1); }
+  [data-reveal].in { opacity: 1; transform: none; }
+
+  /* ── split layout ── */
+  .bp-split { display: grid; grid-template-columns: 1fr 1fr; gap: 5vw; align-items: center; }
+  .bp-split img { width: 100%; border-radius: 8px;
+    -webkit-mask-image: radial-gradient(ellipse 90% 90% at 50% 50%, black 70%, transparent 100%);
+    mask-image: radial-gradient(ellipse 90% 90% at 50% 50%, black 70%, transparent 100%); }
+  .bp-split.flip > :first-child { order: 2; }
+  @media (max-width: 850px) { .bp-split { grid-template-columns: 1fr; } .bp-split.flip > :first-child { order: 0; } }
+
+  /* ── stats strip ── */
+  .bp-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 6vw; text-align: center; }
+  .bp-stats .num { font-weight: 700; letter-spacing: -0.02em; font-size: clamp(44px, 6vw, 92px); color: var(--water); }
+  .bp-stats .lbl { margin-top: 8px; font-size: 12px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--text-dim); }
+
+  /* ── specs table ── */
+  .bp-specs table { width: 100%; max-width: 800px; margin: 0 auto; border-collapse: collapse; }
+  .bp-specs td { padding: 18px 12px; border-bottom: 1px solid color-mix(in srgb, var(--text) 12%, transparent); }
+  .bp-specs td:first-child { color: var(--text-dim); letter-spacing: 0.15em; text-transform: uppercase; font-size: 11px; }
+  .bp-specs td:last-child { text-align: right; font-weight: 500; }
+  .bp-specs td span { color: var(--water); font-weight: 400; }
+
+  /* ── quotes ── */
+  .bp-quote { text-align: center; max-width: 40ch; margin: 0 auto; }
+  .bp-quote blockquote { font-size: clamp(24px, 3.2vw, 44px); font-weight: 550; letter-spacing: -0.02em; line-height: 1.3; }
+  .bp-quote cite { display: block; margin-top: 28px; font-style: normal; font-size: 13px; letter-spacing: 0.25em; text-transform: uppercase; color: var(--text-dim); }
+
+  /* ── gallery ── */
+  .bp-gallery { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+  .bp-gallery img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
+  .bp-gallery .g1 { grid-column: span 8; aspect-ratio: 4/3; }
+  .bp-gallery .g2 { grid-column: span 7; aspect-ratio: 16/10; }
+  .bp-gallery .g3 { grid-column: span 5; aspect-ratio: 3/2; }
+  .bp-gallery .g4 { grid-column: span 9; aspect-ratio: 1/1; }
+  @media (max-width: 850px) { .bp-gallery img { grid-column: span 12 !important; } }
+
+  /* ── CTA band ── */
+  .bp-ctaband { text-align: center; padding: 16vh 6vw; }
+  .bp-ctaband h2 { font-size: clamp(38px, 7vw, 88px); letter-spacing: -0.02em; margin-bottom: 24px; }
+  .bp-ctaband p { color: var(--text-dim); font-size: clamp(16px, 1.8vw, 22px); margin-bottom: 32px; }
+
+  /* ── footer ── */
+  footer.bp-footer { border-top: 1px solid color-mix(in srgb, var(--text) 9%, transparent); padding: 8vh 6vw 5vh; }
+  .bp-footer .cols { display: grid; grid-template-columns: 2fr repeat(3, 1fr); gap: 4vw; max-width: 1600px; margin: 0 auto; }
+  .bp-footer h4 { font-size: 11px; letter-spacing: 0.35em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 18px; }
+  .bp-footer a { display: block; color: var(--text-dim); text-decoration: none; font-size: 14px; margin-bottom: 12px; }
+  .bp-footer a:hover { color: var(--water); }
+  .bp-footer .fine { margin-top: 6vh; text-align: center; font-size: 10px; letter-spacing: 0.2em; color: color-mix(in srgb, var(--text) 35%, transparent); text-transform: uppercase; }
+  @media (max-width: 850px) { .bp-footer .cols { grid-template-columns: 1fr 1fr; } }
+
+  /* ── sticky nav ── */
+  #brandnav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 80;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 6vw;
+    background: color-mix(in srgb, var(--bg) 80%, transparent);
+    backdrop-filter: blur(14px);
+    opacity: 0; pointer-events: none; transform: translateY(-10px);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  #brandnav.on { opacity: 1; pointer-events: auto; transform: none; }
+  #brandnav .mark { letter-spacing: 0.5em; text-indent: 0.5em; font-size: 13px; color: var(--water); text-transform: uppercase; }
+  #brandnav .links { display: flex; gap: 3.2vw; }
+  #brandnav a { color: var(--text-dim); text-decoration: none; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; transition: color 0.25s; }
+  #brandnav a:hover { color: var(--text); }
+  #brandnav .navcta { border: 1px solid var(--water); border-radius: 100px; padding: 8px 22px; color: var(--water); font-size: 12px; letter-spacing: 0.15em; text-transform: uppercase; }
+
+  /* ── water saved calculator ── */
+  .calculator { background: var(--water-dim); border-radius: 12px; padding: 32px 28px; margin: 24px 0; }
+  .calculator h3 { font-size: clamp(20px, 3vw, 28px); margin-bottom: 24px; color: var(--water-bright); }
+  .calc-row { margin-bottom: 20px; }
+  .calc-row label { display: block; font-size: 13px; margin-bottom: 8px; color: var(--text-dim); }
+  .calc-row input, .calc-row select { width: 100%; padding: 12px 16px; border: 1px solid color-mix(in srgb, var(--text) 30%, transparent); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 15px; }
+  .calc-row input:focus { outline: none; border-color: var(--water); }
+  .calc-row .unit { color: var(--text-dim); font-size: 12px; margin-left: 8px; }
+  .calc-result { margin-top: 24px; padding: 24px; border-radius: 12px; text-align: center; }
+  .calc-result .num { font-size: clamp(40px, 8vw, 80px); font-weight: 700; color: var(--water-bright); }
+  .calc-result .lbl { font-size: 14px; color: var(--text-dim); margin-top: 8px; }
+
+  /* ── chapter navigation dots ── */
+  .chapter-dots { position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 20; }
+  .chapter-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--text-dim); border: 2px solid var(--bg); cursor: pointer; transition: background 0.2s, transform 0.2s; }
+  .chapter-dot.active { background: var(--water); transform: scale(1.3); }
+  .chapter-dot:hover { background: var(--water-bright); }
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <div class="mark">Aquaverse</div>
+  <div class="bar"><i id="loadbar"></i></div>
+</div>
+
+<div id="track">
+  <div id="stage">
+    <canvas id="film"></canvas>
+    <div id="vignette"></div>
+
+    <!-- ── 5 chapter captions ── -->
+    <div class="caption cap-center" data-in="-0.05" data-hold="0.02" data-out="0.08">
+      <h1>AQUA<span class="water">VERSE</span></h1>
+      <p>Every drop returns.</p>
+    </div>
+
+    <div class="caption cap-left" data-in="0.03" data-hold="0.06" data-out="0.09">
+      <h2>Rain</h2>
+      <p>Heavy rain falls on dark tiles, rivulets merge into gutters.</p>
+    </div>
+
+    <div class="caption cap-right" data-in="0.18" data-hold="0.22" data-out="0.27">
+      <h2>Flow</h2>
+      <p>Water races through gutters and downspouts into collection system.</p>
+    </div>
+
+    <div class="caption cap-left" data-in="0.32" data-hold="0.35" data-out="0.40">
+      <h2>Collect</h2>
+      <p>First-flush diverter: clean water bypass, dirty water blocked.</p>
+    </div>
+
+    <div class="caption cap-right" data-in="0.52" data-hold="0.56" data-out="0.61">
+      <h2>Purify</h2>
+      <p>Gravity-fed: ceramic → charcoal → sand. Water clears naturally.</p>
+    </div>
+
+    <div class="caption cap-left cap-center" data-in="0.73" data-hold="0.76" data-out="0.80">
+      <h2>Store</h2>
+      <p>Clean water fills underground tank, level rises day after day.</p>
+    </div>
+
+    <div class="caption cap-right" data-in="0.85" data-hold="0.88" data-out="0.92">
+      <h2>Awareness</h2>
+      <p>Every drop returns — natural purification for every home.</p>
+    </div>
+
+    <div class="caption cap-bottom" data-in="0.98" data-hold="1.0" data-out="1.1">
+      <h1>AQUA<span class="water">VERSE</span></h1>
+      <p>The gold standard of water stewardship.</p>
+      <a class="cta" href="#reserve">Calculate your capture</a>
+    </div>
+
+    <div id="scroll-cue">Scroll</div>
+
+    <!-- ── Chapter navigation dots ── -->
+    <div class="chapter-dots">
+      <div class="chapter-dot active" data-ch="1"></div>
+      <div class="chapter-dot" data-ch="2"></div>
+      <div class="chapter-dot" data-ch="3"></div>
+      <div class="chapter-dot" data-ch="4"></div>
+      <div class="chapter-dot" data-ch="5"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Calculator Modal ── -->
+<div id="calcModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.8); z-index:999; align-items:center; justify-content:center;">
+  <div style="background:var(--bg); border-radius:16px; padding:40px 48px; max-width:480px; color:var(--text); width:90%;">
+    <h2 style="font-size:clamp(24px,4vw,32px); margin-bottom:24px;">Water Capture Calculator</h2>
+    <div class="calc-row"><label>Roof area (m²)</label><input type="number" id="roofArea" min="10" max="500" step="5" value="100"><span class="unit">m²</span></div>
+    <div class="calc-row"><label>Annual rainfall (mm)</label><input type="number" id="rainfall" min="200" max="3000" step="50" value="800"><span class="unit">mm</span></div>
+    <div class="calc-row"><label>Efficiency factor</label><select id="efficiency"><option value="0.6">Low (60%)</option><option value="0.8" selected>Standard (80%)</option><option value="0.95">High (95%)</option></select></div>
+    <div style="margin:32px 0; padding:20px; border-radius:8px; background:var(--water-dim);">
+      <div><strong>Liters saved annually: <span id="result">0</span></strong></div>
+    </div>
+    <button id="closeCalc" style="width:100%;padding:12px;background:var(--water);color:#04080a;border:none;border-radius:8px;font-size:15px;cursor:pointer;">Close</button>
+  </div>
+</div>
+
+<script>
+/* ── loader & manifest ── */
+const canvas = document.getElementById("film");
+const ctx = canvas.getContext("2d");
+const loader = document.getElementById("loader");
+const loadbar = document.getElementById("loadbar");
+
+async function loadManifest() {
+  const res = await fetch("frames/frames.json");
+  if (!res.ok) { devPlaceholder("frames not built yet"); return; }
+  return res.json();
+}
+
+function frameURL(i) {
+  return state.pattern.replace("%04d", String(i + 1).padStart(4, "0"));
+}
+
+async function fetchBlob(i) {
+  if (state.blobs[i]) return state.blobs[i];
+  const res = await fetch(frameURL(i));
+  state.blobs[i] = await res.blob();
+  return state.blobs[i];
+}
+
+async function decode(i) {
+  if (state.bitmaps.has(i) || state.decoding.has(i) || !state.blobs[i]) return;
+  state.decoding.add(i);
+  try { const bmp = await createImageBitmap(state.blobs[i]); state.bitmaps.set(i, bmp); }
+  catch { /* transient decode failure — retried next tick */ }
+  state.decoding.delete(i);
+}
+
+function manageWindow(center) {
+  for (let d = 0; d <= 30; d++) {
+    const fwd = center + d;
+    const back = center - Math.min(d, 12);
+    if (fwd >= 0 && fwd < state.count) decode(fwd);
+    if (back >= 0 && back < state.count) decode(back);
+  }
+  if (state.bitmaps.size > 200) {
+    for (const [idx, bmp] of state.bitmaps) {
+      if (Math.abs(idx - center) > 120) { bmp.close(); state.bitmaps.delete(idx); }
+    }
+  }
+}
+
+async function preload() {
+  const { count } = state;
+  const EAGER = Math.min(Math.ceil(count * 0.15), 80);
+  let done = 0;
+  await Promise.all(
+    Array.from({ length: EAGER }, (_, i) =>
+      fetchBlob(i).then(() => { done++; loadbar.style.width = `${(done / EAGER) * 100}%`; })
+    )
+  );
+  await decode(0);
+  state.ready = true;
+  loader.classList.add("done");
+
+  let next = EAGER;
+  await Promise.all(
+    Array.from({ length: 4 }, async () => {
+      while (next < count) {
+        const i = next++;
+        try { await fetchBlob(i); } catch { /* refetched on demand */ }
+      }
+    })
+  );
+}
+
+/* ── drawing ── */
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(canvas.clientWidth * dpr);
+  canvas.height = Math.round(canvas.clientHeight * dpr);
+  state.current = -1;
+}
+function nearestDecoded(i) {
+  if (state.bitmaps.has(i)) return i;
+  for (let d = 1; d < state.count; d++) {
+    if (state.bitmaps.has(i - d)) return i - d;
+    if (state.bitmaps.has(i + d)) return i + d;
+  }
+  return -1;
+}
+function drawFrame(i) {
+  const j = nearestDecoded(i);
+  if (j < 0) return;
+  const bmp = state.bitmaps.get(j);
+  const cw = canvas.width, ch = canvas.height;
+  ctx.fillStyle = "#04080a";
+  ctx.fillRect(0, 0, cw, ch);
+  const s = Math.min(cw / bmp.width, ch / bmp.height) * 1.04;
+  const w = bmp.width * s, h = bmp.height * s;
+  ctx.drawImage(bmp, (cw - w) / 2, (ch - h) / 2, w, h);
+  state.current = j;
+}
+
+/* ── scroll mapping ── */
+function progress() {
+  const max = track.offsetHeight - window.innerHeight;
+  return max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+}
+
+function updateCaptions(p) {
+  for (const el of captions) {
+    const tIn = +el.dataset.in, tHold = +el.dataset.hold, tOut = +el.dataset.out;
+    const rise = Math.max((tHold - tIn) * 0.4, 0.008);
+    const fall = Math.max((tOut - tHold) * 0.6, 0.008);
+    let o = 0;
+    if (p >= tIn && p <= tOut) {
+      o = Math.min((p - tIn) / rise, 1) * Math.min((tOut - p) / fall, 1);
+      o = Math.min(Math.max(o, 0), 1);
+    }
+    el.style.opacity = o.toFixed(3);
+    const drift = (p - tHold) * -30;
+    el.style.transform = `${transformBase(el)} translateY(${drift.toFixed(1)}px)`;
+  }
+  scrollCue.style.opacity = p < 0.02 ? 1 : 0;
+}
+
+function transformBase(el) {
+  if (el.classList.contains("cap-center")) return "translate(-50%, -50%)";
+  if (el.classList.contains("cap-top") || el.classList.contains("cap-bottom")) return "translateX(-50%)";
+  return "translateY(-50%)";
+}
+
+/* ── main loop ── */
+let lastT = performance.now();
+function tick(now) {
+  const dt = Math.min((now - lastT) / 1000, 0.5) || 0.016;
+  lastT = now;
+  if (state.ready) {
+    const p = progress();
+    const prevTarget = state.target;
+    state.target = p * (state.count - 1);
+    if (state.target !== prevTarget) state.dir = state.target >= prevTarget ? 1 : -1;
+    const k = 1 - Math.exp(-dt * 14);
+    state.smooth += (state.target - state.smooth) * k;
+    if (Math.abs(state.target - state.smooth) < 0.5) state.smooth = state.target;
+    const i = Math.round(state.smooth);
+    manageWindow(i);
+    if (i !== state.current) drawFrame(i);
+    updateCaptions(p);
+    // Update chapter dots
+    updateDots(i);
+  }
+  requestAnimationFrame(tick);
+}
+
+function updateDots(frameIdx) {
+  // chapter approx ranges: 1=0-0.11, 2=0.11-0.22, 3=0.22-0.33, 4=0.33-0.44,
+  // 5=0.44-0.55, 6=0.55-0.66, 7=0.66-0.77, 8=0.77-0.88, 9=0.88-1.00
+  const ranges = [[0,30],[30,60],[60,90],[90,120],[120,150],[150,180],[180,210],[210,240],[240,270]];
+  let closest = 1;
+  let closestDist = Infinity;
+  ranges.forEach(([start,end],idx)=> {
+    if (frameIdx >= start && frameIdx <= end) { closest = idx+1; return; }
+    const d = Math.min(Math.abs(frameIdx-start), Math.abs(frameIdx-end));
+    if (d < closestDist) { closestDist = d; closest = idx+1; }
+  });
+  document.querySelectorAll(".chapter-dot").forEach((dot,i)=> dot.classList.toggle("active", i+1===closest));
+}
+
+function devPlaceholder(msg) {
+  loader.classList.add("done");
+  const draw = () => {
+    const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    g.addColorStop(0, "#0c1013"); g.addColorStop(1, "#04080a");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "rgba(0, 212, 170, 0.6)";
+    ctx.font = `${20 * (window.devicePixelRatio || 1)}px -apple-system, sans-serif`;
+    ctx.textAlign = "center"; ctx.fillText(msg, canvas.width/2, canvas.height/2);
+  };
+  draw(); window.addEventListener("resize", () => { resize(); draw(); });
+}
+
+/* ── boot ── */
+const captions = [...document.querySelectorAll(".caption")];
+let state = { blobs: [], bitmaps: new Map(), count: 0, pattern: "", current: -1, target: 0, smooth: 0, dir: 1, ready: false, decoding: new Set() };
+
+window.addEventListener("resize", resize);
+resize();
+
+loadManifest()
+  .then((m) => { state.count = m.count; state.pattern = m.pattern; state.blobs = new Array(m.count).fill(null); requestAnimationFrame(tick); return preload(); })
+  .catch(() => devPlaceholder("frames not built yet — run tools/create_placeholders.py"));
+
+/* ── calculator ── */
+function showCalc() { document.getElementById("calcModal").style.display = "flex"; }
+function hideCalc() { document.getElementById("calcModal").style.display = "none"; }
+document.getElementById("closeCalc").onclick = hideCalc;
+
+document.getElementById("roofArea").oninput = calc;
+document.getElementById("rainfall").oninput = calc;
+document.getElementById("efficiency").oninput = calc;
+
+function calc() {
+  const area = parseFloat(document.getElementById("roofArea").value) || 0;
+  const rainfall = parseFloat(document.getElementById("rainfall").value) || 0;
+  const eff = parseFloat(document.getElementById("efficiency").value) || 0.8;
+  const liters = area * rainfall * 3.6 * eff;  // mm × m² × 0.001 × efficiency × 3600 → simplified
+  document.getElementById("result").textContent = Math.round(liters).toLocaleString();
+  document.getElementById("calcModal").style.display = "flex";
+}
+document.getElementById("calc-open").onclick = showCalc;
+document.getElementById("closeCalc").onclick = hideCalc;
+
+/* ── sticky nav ── */
+const brandnav = document.getElementById("brandnav");
+// brandnav is injected below by brand-sections markup
+
+/* ── chapter dot clicks ── */
+document.querySelectorAll(".chapter-dot").forEach(dot =>
+  dot.onclick = () => {
+    const ch = parseInt(dot.dataset.ch);
+    const ranges = [[0,30],[30,60],[60,90],[90,120],[120,150],[150,180],[180,210],[210,240],[240,270]];
+    let target = 0;
+    ranges.forEach(([s,e],i) => { if (i+1===ch) target = (s+e)/2; });
+    state.target = target * (state.count - 1);
+    state.smooth = state.target;
+    state.dir = 1;
+    manageWindow(Math.round(state.target));
+    if (Math.round(state.target) !== state.current) drawFrame(Math.round(state.target));
+    updateCaptions(progress());
+    updateDots(Math.round(state.target));
+  }
+);
+</script>
+
+<!-- ── brand page sections ── -->
+<div id="brandnav">
+  <span class="mark">AQUAVERSE</span>
+  <div class="links">
+    <a href="#story">Story</a><a href="#craft">Craft</a><a href="#specs">Specs</a><a href="#gallery">Gallery</a>
+  </div>
+  <a class="navcta" href="#reserve">Calculate</a>
+</div>
+
+<section class="bp bp-manifesto" id="story">
+  <div data-reveal><p class="kicker">Aquaverse</p><h2>Time is the only luxury.</h2></div>
+</section>
+
+<section class="bp">
+  <div class="bp-split">
+    <div data-reveal><p class="kicker">Origin</p><h2>Why AQUAVERSE exists</h2><p class="lead">Fresh water is vanishing. 2.3 billion people face water scarcity every day. AQUAVERSE was built to put the power of rainwater capture in every home — silently, beautifully, elegantly. From rooftop to tank, every drop is reclaimed.</p></div>
+    <img data-reveal src="assets/hero-still.webp" alt="AQUAVERSE rooftop collection system" />
+  </div>
+</section>
+
+<section class="bp" id="craft">
+  <div class="bp-split flip">
+    <div data-reveal><p class="kicker">Craft — 01</p><h2>The Collection System</h2><p class="lead">From slate tiles to copper gutters, every component is chosen for durability and flow. First-flush diverters reject the initial contaminated runoff, ensuring only clean water enters the filtration train.</p></div>
+    <img data-reveal src="assets/first-flush.webp" alt="first-flush diverter" />
+  </div>
+</section>
+
+<!-- duplicate unflipped -->
+<section class="bp"><div class="bp-stats">
+  <div data-reveal><div class="num">2,300</div><div class="lbl">liters / year avg roof</div></div>
+  <div data-reveal><div class="num">40</div><div class="lbl">% municipal reduction</div></div>
+  <div data-reveal><div class="num">15</div><div class="lbl">year payback</div></div>
+</div></section>
+
+<section class="bp bp-specs" id="specs">
+  <div data-reveal><p class="kicker" style="text-align:center">Specifications</p>
+  <table>
+    <tr><td>Collection area</td><td><span>10–500 m²</span></td></tr>
+    <tr><td>Filtration</td><td><span>Mesh → Carbon → UV</span></td></tr>
+    <tr><td>Storage capacity</td><td><span>500–5,000 L</span></td></tr>
+    <tr><td>Pressure tank</td><td><span>40–80 PSI</span></td></tr>
+    <tr><td>Efficiency</td><td><span>0.6–0.95</span></td></tr>
+  </table></div>
+</section>
+
+<section class="bp bp-quote">
+  <div data-reveal><blockquote>"AQUAVERSE makes water visible again — every drop a story."</blockquote><cite>— Home & Design Magazine</cite></div>
+</section>
+
+<section class="bp" id="gallery">
+  <div class="bp-gallery">
+    <img class="g1" data-reveal src="assets/collection-wide.webp" alt="collection wide" />
+    <img class="g2" data-reveal src="assets/filtration-close.webp" alt="filtration close" />
+    <img class="g3" data-reveal src="assets/tank-interior.webp" alt="tank interior" />
+    <img class="g4" data-reveal src="assets/rain-detail.webp" alt="rain detail" />
+  </div>
+</section>
+
+<section class="bp bp-ctaband" id="reserve">
+  <div data-reveal><h2>Start capturing today</h2><br /><a class="cta" href="#calc">Use calculator →</a></div>
+</section>
+
+<footer class="bp-footer">
+  <div class="cols">
+    <div><span style="letter-spacing:0.5em;text-transform:uppercase;color:var(--water);font-size:14px">Aquaverse</span><p class="lead" style="margin-top:14px;font-size:14px">Every drop returns.</p></div>
+    <div><h4>Product</h4><a href="#story">Story</a><a href="#craft">Craft</a><a href="#specs">Specs</a></div>
+    <div><h4>Company</h4><a href="#">About</a><a href="#">Journal</a><a href="#">Stockists</a></div>
+    <div><h4>Support</h4><a href="#">Care</a><a href="#">Warranty</a><a href="#">Contact</a></div>
+  </div>
+  <p class="fine">© 2026 AQUAVERSE. All imagery generated. Built with Claude Code.</p>
+</footer>
+
+<script>
+/* ── reveal-on-scroll + nav after film ── */
+const io = new IntersectionObserver(
+  (es) => es.forEach((e) => e.isIntersecting && e.target.classList.add("in")),
+  { threshold: 0.15 }
+);
+document.querySelectorAll("[data-reveal]").forEach((el) => io.observe(el));
+// fallback: reveal anything already above the fold on scroll
+const revealNow = () => {
+  document.querySelectorAll("[data-reveal]:not(.in)").forEach((el) => {
+    const r = el.getBoundingClientRect();
+    if (r.top < innerHeight * 0.9 && r.bottom > 0) el.classList.add("in");
+  });
+};
+addEventListener("scroll", revealNow, { passive: true });
+revealNow();
+const nav = document.getElementById("brandnav");
+const filmEnd = () => (document.getElementById("track")?.offsetHeight ?? innerHeight * 3) - innerHeight;
+addEventListener("scroll", () => nav.classList.toggle("on", scrollY > filmEnd() * 0.95), { passive: true });
+</script>
+
+</body>
+</html>

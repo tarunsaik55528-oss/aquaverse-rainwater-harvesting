@@ -1,0 +1,11 @@
++ ffmpeg -y -v error -i assets/clips\ch1-rain.mp4 -i assets/clips\ch2-flow.mp4 ...
+Traceback (most recent call last):
+  File "C:\Users\tarun\website\rainwater-scroll\tools\build_master.py", line 131, in <module>
+    main()
+  File "C:\Users\tarun\website\rainwater-scroll\tools\build_master.py", line 102, in main
+    run(args)
+  File "C:\Users\tarun\website\rainwater-scroll\tools\build_master.py", line 37, in run
+    subprocess.run(cmd, check=True)
+  File "C:\Users\tarun\AppData\Local\Programs\Python\Python312\Lib\subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['ffmpeg', '-y', '-v', 'error', '-i', 'assets/clips\\ch1-rain.mp4', '-i', 'assets/clips\\ch2-flow.mp4', '-i', 'assets/clips\\ch3-collect.mp4', '-i', 'assets/clips\\ch4-purify.mp4', '-i', 'assets/clips\\ch5-store.mp4', '-filter_complex', '[0:v]scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,fps=24,setsar=1[n0];[1:v]scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,fps=24,setsar=1[n1];[2:v]scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,fps=24,setsar=1[n2];[3:v]scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,fps=24,setsar=1[n3];[4:v]scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,fps=24,setsar=1[n4];[n0][n1]xfade=transition=fade:duration=0.4:offset=4.6130[v1];[v1][n2]xfade=transition=fade:duration=0.4:offset=9.2477[v2];[v2][n3]xfade=transition=fade:duration=0.4:offset=13.8607[v3];[v3][n4]xfade=transition=fade:duration=0.4:offset=19.4767[v4]', '-map', '[v4]', '-c:v', 'libx264', '-crf', '16', '-pix_fmt', 'yuv420p', 'assets/master.mp4']' returned non-zero exit status 143.
